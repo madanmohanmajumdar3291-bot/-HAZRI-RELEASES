@@ -21,8 +21,16 @@ jobs:
             v=$(basename "$dir")
             if gh release view "$v" >/dev/null 2>&1; then echo "$v already released"; continue; fi
             mkdir -p "out/$v"
-            cat "$dir"/hazri.apk.part-* > "out/$v/hazri.apk"
-            (cd "out/$v" && sha256sum -c "../../$dir/SHA256SUMS")
+            if [ -f "$dir/SOURCE_URL" ]; then
+              # APK fetched straight from the EAS build artifact.
+              curl -fsSL --retry 3 -o "out/$v/hazri.apk" "$(head -n1 "$dir/SOURCE_URL")"
+              unzip -l "out/$v/hazri.apk" | grep -q AndroidManifest.xml
+              [ -f "$dir/SHA256SUMS" ] && (cd "out/$v" && sha256sum -c "../../$dir/SHA256SUMS")
+              sha256sum "out/$v/hazri.apk"
+            else
+              cat "$dir"/hazri.apk.part-* > "out/$v/hazri.apk"
+              (cd "out/$v" && sha256sum -c "../../$dir/SHA256SUMS")
+            fi
             flag="--latest=false"; [ "$v" = "$latest" ] && flag="--latest"
             gh release create "$v" "out/$v/hazri.apk" --title "Hazri $v" --notes "Android APK for Hazri $v." $flag
           done
