@@ -31,7 +31,18 @@ jobs:
               cat "$dir"/hazri.apk.part-* > "out/$v/hazri.apk"
               (cd "out/$v" && sha256sum -c "../../$dir/SHA256SUMS")
             fi
+            assets="out/$v/hazri.apk"
+            notes="Android APK for Hazri $v."
+            if [ -f "$dir/EMPLOYEE_SOURCE_URL" ]; then
+              # Hazri Employee app, published in the same release so
+              # releases/latest/download/hazri-employee.apk always works.
+              curl -fsSL --retry 3 -o "out/$v/hazri-employee.apk" "$(head -n1 "$dir/EMPLOYEE_SOURCE_URL")"
+              unzip -l "out/$v/hazri-employee.apk" | grep -q AndroidManifest.xml
+              sha256sum "out/$v/hazri-employee.apk"
+              assets="$assets out/$v/hazri-employee.apk"
+              notes="Android APKs: hazri.apk (Hazri, for owners and admins) and hazri-employee.apk (Hazri Employee, for staff)."
+            fi
             flag="--latest=false"; [ "$v" = "$latest" ] && flag="--latest"
-            gh release create "$v" "out/$v/hazri.apk" --title "Hazri $v" --notes "Android APK for Hazri $v." $flag
+            gh release create "$v" $assets --title "Hazri $v" --notes "$notes" $flag
           done
           gh release edit "$latest" --latest
